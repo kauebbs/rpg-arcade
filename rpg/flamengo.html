@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJECT: LEGENDS // ARCADE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f3ff; --secondary: #ff003c; --accent: #ffee00;
+            --overdrive: #ffae00; --bg-dark: #050505;
+            --titan: #a300ff;
+            --arcade: #00ff9d; /* Cor do Modo Arcade */
+            --glass: rgba(255, 255, 255, 0.03);
+            --team-a: #00f3ff; --team-b: #ff003c; --team-c: #ffee00; --team-d: #00ff66;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        body { background-color: var(--bg-dark); background-image: radial-gradient(circle, #1a1a1a 1px, transparent 1px); background-size: 30px 30px; color: #d0d0d0; font-family: 'Rajdhani', sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+        
+        h1 { font-family: 'Orbitron'; font-weight: 900; letter-spacing: 4px; color: var(--primary); text-shadow: 0 0 15px var(--primary); margin: 20px 0; }
+
+        /* SETUP */
+        #setup-screen { width: 95%; max-width: 1300px; padding: 20px; }
+        .cyber-panel { background: rgba(10, 15, 20, 0.95); border: 1px solid var(--primary); box-shadow: 0 0 20px rgba(0, 243, 255, 0.1); padding: 25px; margin-bottom: 25px; border-radius: 10px; }
+        
+        .team-selector { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .team-btn { background: #000; border: 1px solid #333; color: #555; padding: 10px 25px; font-family: 'Orbitron'; cursor: pointer; }
+        .team-btn.active[data-team="A"] { border-color: var(--team-a); color: var(--team-a); box-shadow: 0 0 10px var(--team-a) inset; }
+        .team-btn.active[data-team="B"] { border-color: var(--team-b); color: var(--team-b); box-shadow: 0 0 10px var(--team-b) inset; }
+        .team-btn.active[data-team="C"] { border-color: var(--team-c); color: var(--team-c); box-shadow: 0 0 10px var(--team-c) inset; }
+        .team-btn.active[data-team="D"] { border-color: var(--team-d); color: var(--team-d); box-shadow: 0 0 10px var(--team-d) inset; }
+
+        .fnaf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+        .unit-card { background: rgba(0,20,30,0.6); border: 1px solid #333; padding: 10px; position: relative; text-align: center; cursor: pointer; }
+        .unit-card:hover { border-color: var(--primary); transform: scale(1.05); z-index: 2; }
+        .unit-card img { width: 100%; height: 90px; object-fit: cover; filter: sepia(30%); }
+        .badge-qty { position: absolute; top: -5px; right: -5px; background: var(--primary); color: #000; width: 22px; height: 22px; border-radius: 50%; font-weight: bold; display: none; align-items: center; justify-content: center; }
+        .btn-remove { position: absolute; top: -5px; left: -5px; background: var(--secondary); color: white; width: 22px; height: 22px; border-radius: 50%; display: none; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; z-index: 10; }
+
+        .btn-cyber { background: var(--primary); color: #000; border: none; padding: 12px 25px; font-family: 'Orbitron'; font-weight: bold; cursor: pointer; text-transform: uppercase; margin: 5px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+        .btn-cyber:hover { box-shadow: 0 0 20px var(--primary); }
+        .btn-arcade { background: var(--arcade); color: #000; }
+        .btn-arcade:hover { box-shadow: 0 0 20px var(--arcade); }
+
+        /* BATTLE */
+        #battle-screen { display: none; width: 100%; max-width: 1600px; padding: 20px; }
+        .arena-layout { display: grid; grid-template-columns: 1fr 350px 1fr; gap: 20px; }
+        .team-column { display: flex; flex-direction: column; gap: 20px; }
+        .squad-panel { border: 1px solid #333; background: rgba(0,0,0,0.8); padding: 10px; display: none; border-radius: 8px; }
+        
+        .combatant { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.03); margin-bottom: 4px; padding: 6px; border-left: 3px solid transparent; position: relative; }
+        .active-turn { background: rgba(212, 175, 55, 0.1); border-left-color: var(--primary); border-right: 3px solid var(--primary); }
+        
+        .hp-bar { height: 4px; background: #00ff66; width: 100%; transition: width 0.3s; }
+        .od-bar { height: 2px; background: var(--overdrive); width: 0%; transition: width 0.3s; margin-top: 1px; }
+
+        .hud-center { position: sticky; top: 20px; text-align: center; }
+        .wave-badge { background: #000; border: 1px solid var(--arcade); color: var(--arcade); padding: 5px 15px; font-family: 'Orbitron'; font-size: 1.2rem; margin-bottom: 10px; display: none; width: 100%; }
+        .terminal-log { height: 300px; background: #000; border: 1px solid var(--primary); padding: 10px; font-family: monospace; font-size: 0.8rem; text-align: left; overflow-y: auto; color: #aaa; }
+        .tag { font-weight: bold; padding: 1px 4px; font-size: 0.7rem; color: #000; margin-right: 5px; }
+        .t-lvl { background: var(--arcade); color: #000; }
+
+        /* MODAL */
+        #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 100; justify-content: center; align-items: center; }
+        .modal-box { width: 90%; max-width: 800px; background: #050505; border: 2px solid var(--primary); padding: 30px; display: flex; flex-direction: column; max-height: 90vh; }
+        table { width: 100%; border-collapse: collapse; text-align: center; margin-top: 10px; }
+        th { color: var(--primary); padding: 10px; border-bottom: 1px solid #333; font-family: 'Orbitron'; }
+        td { padding: 8px; border-bottom: 1px solid #222; }
+    </style>
+</head>
+<body>
+
+    <h1>PROJECT: LEGENDS <span style="font-size:0.8rem; color:var(--arcade)">ARCADE</span></h1>
+
+    <div id="setup-screen" class="cyber-panel">
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center;">
+            <div class="team-selector">
+                <button class="team-btn active" data-team="A" onclick="setTeam('A', this)">SQUAD ALPHA</button>
+                <button class="team-btn" data-team="B" onclick="setTeam('B', this)">SQUAD BETA</button>
+                <button class="team-btn" data-team="C" onclick="setTeam('C', this)">SQUAD GAMMA</button>
+                <button class="team-btn" data-team="D" onclick="setTeam('D', this)">SQUAD DELTA</button>
+            </div>
+            <div style="text-align:right;">
+                <button class="btn-cyber btn-arcade" onclick="startArcadeMode()">🕹️ ARCADE MODE (∞)</button>
+                <button class="btn-cyber btn-titan" onclick="startTitanMode()" style="background:var(--titan); color:#fff">🔥 TITAN RAID</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom:15px; display:flex; justify-content:center; gap:10px;">
+            <button class="team-btn" onclick="clearTeam()">LIMPAR ATUAL</button>
+            <button class="team-btn" onclick="clearAll()">RESET TOTAL</button>
+        </div>
+
+        <div class="fnaf-grid" id="grid"></div>
+
+        <div style="margin-top:20px; text-align:center;">
+            <div id="summary" style="color:var(--primary); margin-bottom:10px; font-family:'Orbitron'">SYSTEM IDLE...</div>
+            <button class="btn-cyber" style="width:300px; font-size:1.2rem;" onclick="startBattle()">INITIATE WAR</button>
+        </div>
+    </div>
+
+    <div id="battle-screen">
+        <div class="arena-layout">
+            <div class="team-column">
+                <div id="box-A" class="squad-panel" style="border-top:3px solid var(--team-a)"></div>
+            </div>
+
+            <div class="hud-center">
+                <div id="wave-badge" class="wave-badge">WAVE 1</div>
+                <div style="background:#000; border:2px solid var(--primary); width:70px; height:70px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; color:var(--primary);" id="dice-val">--</div>
+                <div id="status-txt" style="color:var(--primary); font-family:'Orbitron'; margin-bottom:10px;">INITIALIZING...</div>
+                
+                <div id="end-btn" style="display:none; margin-bottom:10px;">
+                    <button class="btn-cyber" onclick="showStats()">BATTLE REPORT</button>
+                </div>
+
+                <div class="terminal-log" id="log"></div>
+            </div>
+
+            <div class="team-column">
+                <div id="box-B" class="squad-panel" style="border-top:3px solid var(--team-b)"></div>
+                <div id="box-C" class="squad-panel" style="border-top:3px solid var(--team-c)"></div>
+                <div id="box-D" class="squad-panel" style="border-top:3px solid var(--team-d)"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div class="modal-box">
+            <h2 id="win-txt" style="font-family:'Orbitron'; color:var(--primary); text-align:center;">SIMULATION END</h2>
+            <div style="overflow-y:auto; flex:1; border:1px solid #333;">
+                <div id="ranking-content"></div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:20px; margin-top:20px;">
+                <button class="btn-cyber" onclick="restartMatch()">REINICIAR BATALHA</button>
+                <button class="btn-cyber" style="border:1px solid #555; background:none; color:#aaa;" onclick="backToMenu()">VOLTAR AO MENU</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+const CLASSES = { TANK: 'TANK', ASSASSIN: 'ASSASSIN', MAGE: 'MAGE', FIGHTER: 'FIGHTER', SUPPORT: 'SUPPORT' };
+const ADVANTAGE = { 'TANK': 'ASSASSIN', 'ASSASSIN': 'MAGE', 'MAGE': 'TANK', 'FIGHTER': 'SUPPORT', 'SUPPORT': 'FIGHTER' };
+
+const CHAR_DATA = [
+    { name: "Paladino", type: CLASSES.TANK, hp: 300, mana: 60, atq: 15, img: "https://cdn.obsidianportal.com/images/489736/PNG-mastroorontor.jpg", skills: [{n:"LUZ", p:1.2}, {n:"CURA_ALL", p:20, aoe:true}, {n:"AEGIS", p:2.5}] },
+    { name: "Mago", type: CLASSES.MAGE, hp: 160, mana: 130, atq: 28, img: "https://kingdomstormwind.weebly.com/uploads/1/7/0/7/17076594/996474388.jpg?386", skills: [{n:"SETA", p:1.5}, {n:"METEORO", p:3.5}, {n:"NEVASCA_ALL", p:2.0, aoe:true}] },
+    { name: "Assassino", type: CLASSES.ASSASSIN, hp: 190, mana: 50, atq: 25, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStB1avejQapuXwboonWD2uF90NOSyJClE2tQ&s", skills: [{n:"CORTE", p:1.4}, {n:"ADAGAS_ALL", p:1.6, aoe:true}, {n:"FATAL", p:4.0}] },
+    { name: "Bárbaro", type: CLASSES.FIGHTER, hp: 400, mana: 30, atq: 18, img: "https://www.clashroyaledicas.com/wp-content/uploads/2016/02/barbaro-clash.png", skills: [{n:"SOCO", p:1.2}, {n:"GRITO_ALL", p:1.5, aoe:true}, {n:"FURIA", p:3.0}] },
+    { name: "Arqueira", type: CLASSES.ASSASSIN, hp: 200, mana: 70, atq: 22, img: "https://www.clashroyaledicas.com/wp-content/uploads/2016/02/arqueiras-evoluidas-clash-royale-evolucao-archers-evolution.png", skills: [{n:"TIRO", p:1.4}, {n:"CHUVA_ALL", p:1.8, aoe:true}, {n:"SNIPER", p:3.5}] },
+    { name: "Clérigo", type: CLASSES.SUPPORT, hp: 220, mana: 100, atq: 10, img: "https://criticalhits.com.br/wp-content/uploads/2024/03/baldur-gate-3-best-class-build-g.webp", skills: [{n:"LUZ", p:1.1}, {n:"PRECE_ALL", p:20, aoe:true}, {n:"VIDA", p:40}] },
+    { name: "Cavaleiro", type: CLASSES.TANK, hp: 320, mana: 50, atq: 16, img: "https://www.clashroyaledicas.com/wp-content/uploads/2023/08/carta-cavaleiro-evoluido-clash-royale-knight-evolution.png", skills: [{n:"ESPADA", p:1.2}, {n:"SHIELD", p:1.9}, {n:"HONRA_ALL", p:15, aoe:true}] },
+    { name: "Necro", type: CLASSES.MAGE, hp: 170, mana: 110, atq: 26, img: "https://opgg-static.akamaized.net/meta/images/lol/16.1.1/champion/Thresh.png", skills: [{n:"TOQUE", p:1.3}, {n:"OSSOS_ALL", p:2.0, aoe:true}, {n:"CEIFAR", p:3.2}] },
+    { name: "Druida", type: CLASSES.SUPPORT, hp: 250, mana: 90, atq: 14, img: "https://www.adrenaline.com.br/wp-content/uploads/2025/11/Druida-Data-Estreia-Path-of-Exile-2.jpg", skills: [{n:"GARRAS", p:1.2}, {n:"RAIZES_ALL", p:1.8, aoe:true}, {n:"IRA", p:3.0}] },
+    { name: "Samurai", type: CLASSES.FIGHTER, hp: 220, mana: 80, atq: 23, img: "https://i.pinimg.com/736x/fb/e5/72/fbe572e1faefa97388243a952acfbe93.jpg", skills: [{n:"CORTE", p:1.5}, {n:"FOCO", p:15}, {n:"FINAL", p:3.8}] },
+    { name: "Golem", type: CLASSES.TANK, hp: 600, mana: 20, atq: 14, img: "https://preview.redd.it/tell-me-why-i-played-dispatch-and-end-up-loving-golem-the-v0-90eifdzo52xf1.jpg?width=338&format=pjpg&auto=webp&s=a5ff1de7a786a7ea550cea5e25d46b9f47d2a6d9", skills: [{n:"SMASH", p:1.4}, {n:"QUAKE_ALL", p:1.8, aoe:true}, {n:"WALL", p:2.0}] },
+    { name: "Ninja", type: CLASSES.ASSASSIN, hp: 170, mana: 70, atq: 27, img: "https://i.pinimg.com/736x/11/67/a6/1167a6f785e2cfb0d6e3894717fb6bf0.jpg", skills: [{n:"KATANA", p:1.5}, {n:"STARS_ALL", p:1.4, aoe:true}, {n:"LOTUS", p:3.5}] },
+    { name: "Dragão", type: CLASSES.FIGHTER, hp: 250, mana: 100, atq: 22, img: "https://i.pinimg.com/originals/02/db/a3/02dba3e09295891ee5df76e19ebe7299.jpg", skills: [{n:"GARRA", p:1.3, m:0}, {n:"FOGO_ALL", p:2.2, m:60, aoe:true}, {n:"SOPRO", p:3.5, m:40}] },
+    { name: "Sereia", type: CLASSES.SUPPORT, hp: 120, mana: 110, atq: 11, img: "https://portalamazonia.com/wp-content/uploads/2022/01/b2ap3_large_Sereia-de-Manaus-1-600x450.jpg", skills: [{n:"BOLHAS", p:1.2, m:0}, {n:"CANTO_ALL", p:20, m:50, aoe:true}, {n:"TSUNAMI", p:2.8, m:45}] },
+    { name: "Viking", type: CLASSES.FIGHTER, hp: 180, mana: 40, atq: 18, img: "https://i.pinimg.com/736x/51/7c/55/517c55727a81165a801413f7c13b1eaa.jpg", skills: [{n:"MACHADO", p:1.4, m:0}, {n:"GIRO_ALL", p:1.6, m:25, aoe:true}, {n:"VALHALLA", p:4.0, m:35}] }
+
+];
+
+let activeTeam = 'A', teams = {A:[], B:[], C:[], D:[]}, allFighters = [], turnIdx = 0, battleOver = false, isTitanMode = false, isArcadeMode = false;
+let waveCount = 1;
+
+window.onload = () => {
+    const grid = document.getElementById('grid');
+    CHAR_DATA.forEach((c, i) => {
+        grid.innerHTML += `
+            <div class="unit-card" onclick="addToTeam(${i})">
+                <div class="badge-qty" id="qty-${i}">0</div>
+                <div class="btn-remove" id="rem-${i}" onclick="event.stopPropagation(); removeFromTeam(${i})">-</div>
+                <img src="${c.img}">
+                <div style="font-weight:bold; margin:5px 0; color:var(--primary); font-size:0.8rem">${c.name}</div>
+                <input type="number" id="lv-${i}" value="1" min="1" max="50" onclick="event.stopPropagation()" style="width:40px; background:#000; border:1px solid #333; color:var(--primary); text-align:center;">
+                <button class="btn-cyber" style="width:100%; padding:2px; font-size:0.7rem; margin-top:5px;">ADD</button>
+            </div>`;
+    });
+    setTeam('A', document.querySelector('[data-team="A"]'));
+};
+
+function setTeam(t, btn) {
+    activeTeam = t;
+    document.querySelectorAll('.team-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateUI();
+}
+
+function addToTeam(idx) {
+    if(isArcadeMode) {
+        if(teams.A.length >= 5) return alert("MAX 5 UNITS FOR ARCADE");
+        teams.A.push({idx, lv: 1});
+    } else {
+        const lv = parseInt(document.getElementById(`lv-${idx}`).value) || 1;
+        teams[activeTeam].push({ idx, lv });
+    }
+    updateUI();
+}
+
+function removeFromTeam(idx) {
+    const t = teams[activeTeam];
+    const lastPos = t.map(h => h.idx).lastIndexOf(idx);
+    if (lastPos !== -1) t.splice(lastPos, 1);
+    updateUI();
+}
+
+function clearTeam() { teams[activeTeam] = []; updateUI(); }
+function clearAll() { teams = {A:[], B:[], C:[], D:[]}; isArcadeMode=false; isTitanMode=false; updateUI(); }
+
+function updateUI() {
+    CHAR_DATA.forEach((_, i) => {
+        const count = teams[activeTeam].filter(h => h.idx === i).length;
+        document.getElementById(`qty-${i}`).innerText = count;
+        document.getElementById(`qty-${i}`).style.display = count > 0 ? 'flex' : 'none';
+        document.getElementById(`rem-${i}`).style.display = count > 0 ? 'flex' : 'none';
+    });
+    
+    if(isArcadeMode) document.getElementById('summary').innerText = `ARCADE SQUAD: ${teams.A.length}/5 (LV 1)`;
+    else document.getElementById('summary').innerText = isTitanMode ? "MODE: TITAN RAID" : `A:${teams.A.length} | B:${teams.B.length} | C:${teams.C.length} | D:${teams.D.length}`;
+}
+
+function startTitanMode() {
+    if (teams.A.length === 0) return alert("Adicione 1 herói no Time Azul para ser o Titã!");
+    teams = {A:[teams.A[0]], B:[], C:[], D:[]}; 
+    for(let i=0; i<3; i++) {
+        teams.B.push({idx: Math.floor(Math.random()*12), lv:10});
+        teams.C.push({idx: Math.floor(Math.random()*12), lv:10});
+        teams.D.push({idx: Math.floor(Math.random()*12), lv:10});
+    }
+    isTitanMode = true; isArcadeMode = false;
+    startBattle();
+}
+
+function startArcadeMode() {
+    isArcadeMode = true; isTitanMode = false;
+    teams = {A:[], B:[], C:[], D:[]};
+    alert("ARCADE MODE ACTIVE: BUILD YOUR SQUAD (MAX 5, LVL 1)");
+    updateUI();
+}
+
+function startBattle() {
+    if (!isArcadeMode && Object.values(teams).flat().length < 2) return alert("INSUFFICIENT UNITS");
+    if (isArcadeMode && teams.A.length === 0) return alert("SQUAD EMPTY");
+
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('battle-screen').style.display = 'block';
+    
+    allFighters = [];
+    turnIdx = 0;
+    battleOver = false;
+    waveCount = 1;
+    document.getElementById('log').innerHTML = '';
+    document.getElementById('end-btn').style.display = 'none';
+    document.getElementById('wave-badge').style.display = isArcadeMode ? 'block' : 'none';
+
+    if(isArcadeMode) spawnArcadeWave();
+
+    Object.keys(teams).forEach(tKey => {
+        if(teams[tKey].length > 0) document.getElementById(`box-${tKey}`).style.display = 'block';
+        teams[tKey].forEach((h, i) => {
+            if(isArcadeMode && tKey !== 'A') return;
+            createFighter(h, tKey, i);
+        });
+    });
+    
+    allFighters.sort(() => Math.random() - 0.5);
+    log(isArcadeMode ? "ARCADE START: WAVE 1" : "SYSTEM INITIALIZED", "t-map");
+    processTurn();
+}
+
+function createFighter(h, team, i) {
+    const base = CHAR_DATA[h.idx];
+    const buff = 1 + (h.lv - 1) * 0.1;
+    let hpMult = 1, atkMult = 1, isBoss = false;
+    
+    if (isTitanMode && team === 'A' && i === 0) { hpMult = 10; atkMult = 2; isBoss = true; }
+
+    const fighter = {
+        ...JSON.parse(JSON.stringify(base)),
+        baseIdx: h.idx,
+        fullName: `${base.name} [L${h.lv}]${isBoss ? ' (TITAN)' : ''}`,
+        lv: h.lv,
+        hp: Math.floor(base.hp * buff * hpMult), 
+        curHp: Math.floor(base.hp * buff * hpMult), 
+        maxHp: Math.floor(base.hp * buff * hpMult),
+        atq: Math.floor(base.atq * buff * atkMult),
+        team: team, od: 0, isTitan: isBoss,
+        stats: { dmg:0, hl:0, kills:0 }
+    };
+    allFighters.push(fighter);
+    return fighter;
+}
+
+function spawnArcadeWave() {
+    document.getElementById('wave-badge').innerText = `WAVE ${waveCount}`;
+    
+    const isBossWave = (waveCount % 5 === 0);
+    let count;
+
+    if (isBossWave) {
+        // Se for Wave de Chefe, SÓ ELE aparece
+        count = 1;
+    } else {
+        // Lógica normal: Base 5 + 1 a cada 10 waves completas
+        count = 5 + Math.floor((waveCount - 1) / 10);
+        // Ajuste para o início do jogo (Waves 1 a 4 tem menos inimigos)
+        if (waveCount < 5) count = waveCount;
+    }
+    
+    teams.B = []; 
+
+    for(let i=0; i<count; i++) {
+        const randIdx = Math.floor(Math.random() * CHAR_DATA.length);
+        const enemy = { idx: randIdx, lv: waveCount };
+        
+        // Cria o inimigo
+        const f = createFighter(enemy, 'B', i);
+
+        // Aplica transformações se for o Boss
+        if (isBossWave) {
+            f.isTitan = true;          // Visual gigante
+            f.maxHp *= 4;              // 5x Vida
+            f.curHp = f.maxHp;         // Enche a vida atual
+            f.atq = Math.floor(f.atq * 1.2); // +20% Dano (opcional, pra compensar estar sozinho)
+            f.fullName += " [BOSS]";
+            log(`⚠️ DUELO DE TITÃ: CHEFÃO SOLITÁRIO! HP: ${f.maxHp}`, "t-crit");
+        }
+    }
+    document.getElementById('box-B').style.display = 'block';
+}
+
+function levelUp(fighter) {
+    fighter.lv++;
+    fighter.stats.kills++;
+    
+    const base = CHAR_DATA[fighter.baseIdx];
+    const buff = 1 + (fighter.lv - 1) * 0.1;
+    
+    fighter.maxHp = Math.floor(base.hp * buff);
+    fighter.atq = Math.floor(base.atq * buff);
+    
+    fighter.curHp = Math.min(fighter.maxHp, (fighter.curHp + fighter.maxHp*0.5));
+    fighter.curMana = Math.min(fighter.mana, fighter.curMana + 30);
+    
+    fighter.fullName = `${base.name} [L${fighter.lv}]`;
+    log(`LEVEL UP! ${fighter.fullName} IS NOW LEVEL ${fighter.lv}`, "t-lvl");
+}
+
+function renderArena() {
+    ['A','B','C','D'].forEach(t => {
+        const box = document.querySelector(`#box-${t}`);
+        if(box.style.display === 'none') return;
+        
+        let html = `<h3 style="color:var(--team-${t.toLowerCase()}); margin:0 0 10px 0;">SQUAD ${t}</h3>`;
+        allFighters.filter(f => f.team === t).forEach(f => {
+            const isTurn = allFighters.indexOf(f) === turnIdx && !battleOver;
+            const hpPct = Math.max(0, (f.curHp/f.maxHp)*100);
+            html += `
+                <div class="combatant ${isTurn ? 'active-turn' : ''} ${f.curHp<=0?'dead':''} ${f.isTitan?'is-titan':''}">
+                    <img src="${f.img}" style="width:30px; height:30px; border-radius:4px; object-fit:cover;">
+                    <div style="flex:1">
+                        <div style="font-size:0.7rem; color:#fff; display:flex; justify-content:space-between">
+                            <span>${f.fullName}</span> <span>${Math.floor(f.curHp)}</span>
+                        </div>
+                        <div class="bars"><div class="bar-track"><div class="hp-bar" style="width:${hpPct}%"></div></div></div>
+                    </div>
+                </div>`;
+        });
+        box.innerHTML = html;
+    });
+}
+
+function processTurn() {
+    if (battleOver) return;
+    if (checkWinner()) return;
+
+    // Proteção para caso o turnIdx saia dos limites após limpeza de array
+    if (turnIdx >= allFighters.length) turnIdx = 0;
+
+    const active = allFighters[turnIdx];
+    
+    // Pula mortos
+    if (!active || active.curHp <= 0) { 
+        turnIdx = (turnIdx + 1) % allFighters.length; 
+        return processTurn(); 
+    }
+
+    active.curMana = Math.min(active.mana, active.curMana + 10);
+    active.od = Math.min(100, active.od + 5);
+    document.getElementById('status-txt').innerText = `${active.fullName} AGINDO`;
+    renderArena();
+
+    setTimeout(() => {
+        if (active.od >= 100) executeSkill(active, {n:"ULTIMATE", p:2.5, m:0, aoe:true, isUlt:true});
+        else {
+            const skill = active.skills[Math.floor(Math.random() * active.skills.length)];
+            executeSkill(active, (active.curMana >= (skill.m||0)) ? skill : active.skills[0]);
+        }
+    }, 400);
+}
+
+function executeSkill(attacker, skill) {
+    if(battleOver) return;
+    attacker.curMana -= (skill.m || 0);
+    if(skill.isUlt) attacker.od = 0;
+
+    const roll = Math.floor(Math.random() * 20) + 1;
+    document.getElementById('dice-val').innerText = roll;
+
+    let enemies = allFighters.filter(f => f.team !== attacker.team && f.curHp > 0);
+    const allies = allFighters.filter(f => f.team === attacker.team && f.curHp > 0);
+
+    if (skill.n.includes("CURA") || skill.n.includes("PRECE") || skill.n.includes("VIDA")) {
+        const targets = skill.aoe ? allies : [allies[0]];
+        targets.forEach(t => { 
+            let heal = Math.floor(attacker.atq * skill.p);
+            t.curHp = Math.min(t.maxHp, t.curHp + heal); 
+            attacker.stats.hl += heal; 
+        });
+        log(`${attacker.fullName} REPAROU SISTEMAS.`, "t-heal");
+    } else {
+        if(enemies.length === 0) return checkWinner();
+        const targets = skill.aoe ? enemies : [enemies[Math.floor(Math.random()*enemies.length)]];
+        
+        targets.forEach(t => {
+            let mult = 1.0;
+            if (ADVANTAGE[attacker.type] === t.type) mult = 1.5;
+            if (ADVANTAGE[t.type] === attacker.type) mult = 0.5;
+
+            let d = Math.floor(attacker.atq * (skill.p || 1.0) * (roll/10) * mult);
+            if (!skill.aoe && roll >= 19) d *= 1.5; 
+            
+            const wasAlive = t.curHp > 0;
+            t.curHp = Math.max(0, t.curHp - d);
+            attacker.stats.dmg += d;
+            attacker.od = Math.min(100, attacker.od + 10);
+
+            // EVENTO DE MORTE (KILL)
+            if (wasAlive && t.curHp <= 0) {
+                if(isArcadeMode && attacker.team === 'A') {
+                    // Verifica se a vitima era um TITAN (Boss)
+                    if (t.isTitan) {
+                        log(`🏆 BOSS SLAYER! ${attacker.fullName} SUBIU 3 NÍVEIS!`, "t-crit");
+                        levelUp(attacker);
+                        levelUp(attacker);
+                        levelUp(attacker);
+                    } else {
+                        // Kill comum
+                        levelUp(attacker);
+                    }
+                } else {
+                    // Lógica fora do Arcade (roubo de status)
+                    attacker.stats.kills++;
+                    const stolenAtk = Math.floor(t.atq * 0.1);
+                    attacker.atq += stolenAtk;
+                    attacker.curHp = Math.min(attacker.maxHp, attacker.curHp + 50);
+                }
+                log(`FATAL ERROR: ${t.fullName} ELIMINADO!`, "t-crit");
+            }
+        });
+        log(`${attacker.fullName} > ${skill.n}`);
+    }
+
+    turnIdx = (turnIdx + 1) % allFighters.length;
+    renderArena();
+    if(!checkWinner()) setTimeout(processTurn, 250);
+}
+
+function checkWinner() {
+    const aliveTeams = [...new Set(allFighters.filter(f => f.curHp > 0).map(f => f.team))];
+    
+    if (isArcadeMode) {
+        if (!aliveTeams.includes('A')) {
+            battleOver = true;
+            document.getElementById('status-txt').innerText = `GAME OVER: WAVE ${waveCount}`;
+            document.getElementById('end-btn').style.display = 'block';
+            return true;
+        }
+        if (!aliveTeams.includes('B')) {
+            allFighters = allFighters.filter(f => f.team !== 'B');
+            turnIdx = 0; 
+
+            if (waveCount % 5 === 0) {
+                log(`>>> CHECKPOINT: SQUAD ALPHA LEVEL UP! <<<`, "t-lvl");
+                allFighters.filter(f => f.team === 'A').forEach(f => levelUp(f));
+            }
+            
+            waveCount++;
+            spawnArcadeWave();
+            log(`>>> WAVE ${waveCount} INCOMING <<<`, "t-map");
+            return false; 
+        }
+        return false;
+    }
+
+    if (aliveTeams.length <= 1) {
+        battleOver = true;
+        const winner = aliveTeams[0] || "Ninguém";
+        document.getElementById('status-txt').innerText = `VITORIA: ${winner}`;
+        document.getElementById('end-btn').style.display = 'block';
+        setTimeout(() => showStats(), 1500);
+        return true;
+    }
+    return false;
+}
+
+function showStats() {
+    const sorted = [...allFighters].sort((a,b) => (b.stats.dmg+b.stats.hl) - (a.stats.dmg+a.stats.hl));
+    let h = `<table><tr><th>TIME</th><th>UNIT</th><th>DMG</th><th>HEAL</th><th>KILLS</th><th>SCORE</th></tr>`;
+    sorted.forEach(f => {
+        const score = f.stats.dmg + f.stats.hl + (f.stats.kills*100);
+        const max = sorted[0].stats.dmg + sorted[0].stats.hl + (sorted[0].stats.kills*100) || 1;
+        const nota = Math.min(10, ((score/max) * 8.5) + 1.5).toFixed(1);
+        const color = f.team==='A'?'var(--team-a)':f.team==='B'?'var(--team-b)':f.team==='C'?'var(--team-c)':'var(--team-d)';
+        h += `<tr><td style="color:${color}; font-weight:bold">${f.team}</td><td>${f.fullName}</td><td>${f.stats.dmg}</td><td>${f.stats.hl}</td><td>${f.stats.kills}</td><td style="color:var(--primary)">${nota}</td></tr>`;
+    });
+    document.getElementById('ranking-content').innerHTML = h;
+    document.getElementById('modal').style.display = 'flex';
+}
+
+function restartMatch() {
+    document.getElementById('modal').style.display = 'none';
+    startBattle();
+}
+
+function backToMenu() {
+    document.getElementById('modal').style.display = 'none';
+    document.getElementById('battle-screen').style.display = 'none';
+    document.getElementById('setup-screen').style.display = 'block';
+    isTitanMode = false; isArcadeMode = false;
+}
+
+function log(msg, type) {
+    const l = document.getElementById('log');
+    const span = type ? `<span class="tag ${type}">${type.replace('t-','')}</span>` : '';
+    l.innerHTML = `<div style="margin-bottom:4px">${span} ${msg}</div>` + l.innerHTML;
+}
+</script>
+</body>
+</html>
